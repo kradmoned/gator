@@ -63,3 +63,12 @@ func (q *Queries) GetUser(ctx context.Context, name string) (User, error) {
 	)
 	return i, err
 }
+
+const truncateUser = `-- name: TruncateUser :exec
+Truncate TABLE users
+`
+
+func (q *Queries) TruncateUser(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, truncateUser)
+	return err
+}

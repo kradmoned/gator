@@ -51,3 +51,13 @@ func handlerRegister(s *state, cmd command) error {
 	return nil
 }
 
+func handlerReset(s *state, cmd command) error {
+	err := s.db.TruncateUser(context.Background())
+	if err != nil {
+		fmt.Printf("Table reset Unsuccesful")
+		return err
+
+	}
+	fmt.Printf("Table Reset Succesfully")
+	return nil
+}
