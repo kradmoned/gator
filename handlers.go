@@ -1,16 +1,53 @@
 package main
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/kradmoned/gator/internal/database"
+)
 
 func handlerLogin(s *state, cmd command) error {
 	if len(cmd.args) != 1 {
 		return fmt.Errorf("Incorrect Number Of Arguments")
 	}
 	userName := cmd.args[0]
-	err := s.cfg.SetUser(userName)
+	//Checking if the user exists in databse
+	_, err := s.db.GetUser(context.Background(), userName)
+	if err != nil {
+		return fmt.Errorf("user doesnt exist")
+	}
+
+	err = s.cfg.SetUser(userName)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("%v has been set", userName)
 	return nil
 }
+
+func handlerRegister(s *state, cmd command) error {
+	if len(cmd.args) != 1 {
+		return fmt.Errorf("register takes one argument")
+	}
+	user, err := s.db.CreateUser(context.Background(),
+		database.CreateUserParams{
+			ID:        uuid.New(),
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+			Name:      cmd.args[0],
+		})
+	if err != nil {
+		return err
+	}
+	err = s.cfg.SetUser(user.Name)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s Created at %v, with name: %s", user.ID, user.CreatedAt, user.Name)
+
+	return nil
+}
+
