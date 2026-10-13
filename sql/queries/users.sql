@@ -16,3 +16,6 @@ WHERE name = $1;
 
 -- name: TruncateUser :exec
 Truncate TABLE users;
+
+-- name: GetUsers :many
+SELECT * FROM users;

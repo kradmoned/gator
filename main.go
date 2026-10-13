@@ -35,6 +35,7 @@ func main() {
 	runner.register("login", handlerLogin)
 	runner.register("register", handlerRegister)
 	runner.register("reset", handlerReset)
+	runner.register("users", handlerGetUsers)
 	args := os.Args
 	if len(args) < 2 {
 		fmt.Println("No arguments")
