@@ -97,7 +97,7 @@ func (q *Queries) GetUsers(ctx context.Context) ([]User, error) {
 }
 
 const truncateUser = `-- name: TruncateUser :exec
-Truncate TABLE users
+DELETE FROM users
 `
 
 func (q *Queries) TruncateUser(ctx context.Context) error {
