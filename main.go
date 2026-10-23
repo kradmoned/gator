@@ -38,6 +38,9 @@ func main() {
 	runner.register("users", handlerGetUsers)
 	runner.register("agg", handlerAgg)
 	runner.register("addfeed", handlerAddFeed)
+	runner.register("feeds", handlerFeeds)
+	runner.register("follow", handlerFollow)
+	runner.register("following", handlerFollowing)
 	args := os.Args
 	if len(args) < 2 {
 		fmt.Println("No arguments")

@@ -56,3 +56,75 @@ func (q *Queries) CreateFeed(ctx context.Context, arg CreateFeedParams) (Feed, e
 	)
 	return i, err
 }
+
+const getFeedByURL = `-- name: GetFeedByURL :one
+SELECT id,name,created_at,updated_at
+FROM feeds
+WHERE url = $1
+`
+
+type GetFeedByURLRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (q *Queries) GetFeedByURL(ctx context.Context, url string) (GetFeedByURLRow, error) {
+	row := q.db.QueryRowContext(ctx, getFeedByURL, url)
+	var i GetFeedByURLRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getFeedsJoinUserName = `-- name: GetFeedsJoinUserName :many
+SELECT feeds.id,feeds.name, feeds.created_at,feeds.updated_at,feeds.url,feeds.user_id,users.name as UserName
+FROM feeds
+JOIN users ON users.id = feeds.user_id
+`
+
+type GetFeedsJoinUserNameRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Url       string
+	UserID    uuid.UUID
+	Username  string
+}
+
+func (q *Queries) GetFeedsJoinUserName(ctx context.Context) ([]GetFeedsJoinUserNameRow, error) {
+	rows, err := q.db.QueryContext(ctx, getFeedsJoinUserName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetFeedsJoinUserNameRow
+	for rows.Next() {
+		var i GetFeedsJoinUserNameRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Url,
+			&i.UserID,
+			&i.Username,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
