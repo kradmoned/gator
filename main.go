@@ -37,10 +37,11 @@ func main() {
 	runner.register("reset", handlerReset)
 	runner.register("users", handlerGetUsers)
 	runner.register("agg", handlerAgg)
-	runner.register("addfeed", handlerAddFeed)
+	runner.register("addfeed", middlewareLoggedIn(handlerAddFeed))
 	runner.register("feeds", handlerFeeds)
-	runner.register("follow", handlerFollow)
-	runner.register("following", handlerFollowing)
+	runner.register("follow", middlewareLoggedIn(handlerFollow))
+	runner.register("following", middlewareLoggedIn(handlerFollowing))
+	runner.register("unfollow", middlewareLoggedIn(handlerUnfollow))
 	args := os.Args
 	if len(args) < 2 {
 		fmt.Println("No arguments")

@@ -90,24 +90,19 @@ func handlerAgg(s *state, cmd command) error {
 	return nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 2 {
 		return fmt.Errorf("Insufficent number of args")
 	}
 	feedName := cmd.args[0]
 	feedURL := cmd.args[1]
-	userId, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
-
 	feed, err := s.db.CreateFeed(context.Background(), database.CreateFeedParams{
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Name:      feedName,
 		Url:       feedURL,
-		UserID:    userId.ID,
+		UserID:    user.ID,
 	})
 	if err != nil {
 		return err
@@ -117,7 +112,7 @@ func handlerAddFeed(s *state, cmd command) error {
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    userId.ID,
+		UserID:    user.ID,
 		FeedID:    feed.ID,
 	})
 	if err != nil {
@@ -140,7 +135,7 @@ func handlerFeeds(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 1 {
 		return fmt.Errorf("Insufficient Number of args")
 	}
@@ -149,15 +144,11 @@ func handlerFollow(s *state, cmd command) error {
 	if err != nil {
 		return err
 	}
-	db_user, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if err != nil {
-		return err
-	}
 	dbFeedFollow, err := s.db.CreateFeedFollow(context.Background(), database.CreateFeedFollowParams{
 		ID:        uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    db_user.ID,
+		UserID:    user.ID,
 		FeedID:    db_feed.ID,
 	})
 	if err != nil {
@@ -169,14 +160,45 @@ func handlerFollow(s *state, cmd command) error {
 
 }
 
-func handlerFollowing(s *state, cmd command) error {
-	dbUser, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+func handlerFollowing(s *state, cmd command, user database.User) error {
+
+	dbFeedFollow, err := s.db.GetFeedFollowForUser(context.Background(), user.ID)
 	if err != nil {
 		return err
 	}
-	dbFeedFollow, err := s.db.GetFeedFollowForUser(context.Background(), dbUser.ID)
 	for i, feedFollow := range dbFeedFollow {
 		fmt.Printf("%d. %s", i, feedFollow.FeedName)
+	}
+	return nil
+}
+
+func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) error) func(s *state, cmd command) error {
+	return func(s *state, cmd command) error {
+		user, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+		if err != nil {
+			return err
+		}
+
+		err = handler(s, cmd, user)
+		if err != nil {
+			return err
+		}
+		return nil
+	}
+
+}
+
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.args) != 1 {
+		return fmt.Errorf("incorrect args")
+	}
+	feedID := cmd.args[0]
+	err := s.db.DeleteFeedFollowByUserIDandFeedURL(context.Background(), database.DeleteFeedFollowByUserIDandFeedURLParams{
+		UserID: user.ID,
+		Url:    feedID,
+	})
+	if err != nil {
+		return err
 	}
 	return nil
 }
